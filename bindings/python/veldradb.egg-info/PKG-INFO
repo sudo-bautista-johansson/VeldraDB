@@ -1,0 +1,12 @@
+Metadata-Version: 2.4
+Name: veldradb
+Version: 1.0.0
+Summary: Python bindings for VeldraDB (Embedded ECS Game Database)
+Author: Veldra Engine Team
+Classifier: Programming Language :: Python :: 3
+Classifier: Operating System :: OS Independent
+Requires-Python: >=3.6
+Dynamic: author
+Dynamic: classifier
+Dynamic: requires-python
+Dynamic: summary

@@ -1,0 +1,29 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+  <PropertyGroup>
+    <TargetFrameworks>netstandard2.0;net8.0</TargetFrameworks>
+    <ImplicitUsings>enable</ImplicitUsings>
+    <Nullable>enable</Nullable>
+    
+    <!-- Meta -->
+    <PackageId>VeldraDB</PackageId>
+    <Title>VeldraDB Native Engine</Title>
+    <Authors>Veldra Engine Team</Authors>
+    <Description>C# language bindings for VeldraDB (Embedded ECS Spatial Game Database). Provides zero-overhead access to the C++ engine.</Description>
+    <RepositoryUrl>https://github.com/yourusername/veldradb</RepositoryUrl>
+    <PackageTags>database;gamedev;ecs;spatial;embedded;c++</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+  </PropertyGroup>
+
+  <ItemGroup>
+    <!-- Include the Native DLL built by GitHub Actions into the Native Runtimes folder of NuGet -->
+    <None Include="runtimes\**\native\*.dll" Pack="true" PackagePath="runtimes" />
+    <None Include="runtimes\**\native\*.so" Pack="true" PackagePath="runtimes" />
+    <None Include="runtimes\**\native\*.dylib" Pack="true" PackagePath="runtimes" />
+    
+    <!-- Include docs -->
+    <None Include="..\..\docs\Veldra_Manual.md" Pack="true" PackagePath="README.md" />
+  </ItemGroup>
+
+</Project>

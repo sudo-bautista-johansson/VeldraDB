@@ -1,0 +1,122 @@
+name: VeldraDB Full Build & Publish Pipeline
+
+on:
+  push:
+    tags:
+      - 'v*' # Trigger deployment when you push a version tag like v1.0.0
+  pull_request:
+    branches: [ "main" ]
+
+jobs:
+  build-native-libs:
+    name: Build C++ Engine on ${{ matrix.os }}
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+      fail-fast: false
+
+    steps:
+    - name: Checkout Repository
+      uses: actions/checkout@v4
+
+    - name: Install CMake
+      uses: lukka/get-cmake@latest
+
+    - name: Build C++ Engine
+      run: |
+        mkdir build
+        cd build
+        cmake .. -DCMAKE_BUILD_TYPE=Release
+        cmake --build . --config Release
+        
+    - name: Upload Binary Artifact
+      uses: actions/upload-artifact@v4
+      with:
+        name: veldradb-native-${{ matrix.os }}
+        path: |
+          build/Release/veldra.dll
+          build/libveldra.so
+          build/libveldra.dylib
+        retention-days: 1
+
+
+  build-python-wheels:
+    name: Build Python Wheels (${{ matrix.os }})
+    needs: build-native-libs
+    runs-on: ${{ matrix.os }}
+    strategy:
+      matrix:
+        os: [ubuntu-latest, windows-latest, macos-latest]
+    
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Download Pre-compiled Binaries
+      uses: actions/download-artifact@v4
+      with:
+        name: veldradb-native-${{ matrix.os }}
+        path: bindings/python/veldradb/
+        
+    - name: Set up Python
+      uses: actions/setup-python@v5
+      with:
+        python-version: '3.10'
+        
+    - name: Build Wheel
+      run: |
+        cd bindings/python
+        python -m pip install --upgrade pip build
+        python -m build
+        
+    - name: Upload Python Artifacts
+      uses: actions/upload-artifact@v4
+      with:
+        name: python-wheel-${{ matrix.os }}
+        path: bindings/python/dist/*.whl
+
+  publish-pypi:
+    name: Publish to PyPI
+    needs: build-python-wheels
+    runs-on: ubuntu-latest
+    if: startsWith(github.ref, 'refs/tags/v') # Only on Tag Release 
+
+    steps:
+    - name: Download all Python Artifacts
+      uses: actions/download-artifact@v4
+      with:
+        pattern: python-wheel-*
+        path: dist/
+        merge-multiple: true
+
+    - name: Publish Python package to PyPI
+      uses: pypa/gh-action-pypi-publish@v1.8.11
+      with:
+        user: __token__
+        password: ${{ secrets.PYPI_API_TOKEN }}
+
+  publish-nuget:
+    name: Publish to NuGet (C#)
+    needs: build-native-libs
+    runs-on: windows-latest
+    if: startsWith(github.ref, 'refs/tags/v')
+
+    steps:
+    - uses: actions/checkout@v4
+    
+    - name: Download Win64 DLL
+      uses: actions/download-artifact@v4
+      with:
+        name: veldradb-native-windows-latest
+        path: bindings/c#/runtimes/win-x64/native/
+        
+    - name: Setup .NET
+      uses: actions/setup-dotnet@v4
+      with:
+        dotnet-version: '8.0.x'
+
+    - name: Pack and Publish NuGet
+      run: |
+        cd bindings/c#
+        dotnet pack -c Release /p:PackageVersion=${{ github.ref_name }}
+        dotnet nuget push bin/Release/*.nupkg -k ${{ secrets.NUGET_API_KEY }} -s https://api.nuget.org/v3/index.json

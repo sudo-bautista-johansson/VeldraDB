@@ -1,0 +1,6 @@
+setup.py
+veldradb/__init__.py
+veldradb.egg-info/PKG-INFO
+veldradb.egg-info/SOURCES.txt
+veldradb.egg-info/dependency_links.txt
+veldradb.egg-info/top_level.txt
